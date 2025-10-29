@@ -44,6 +44,28 @@ const authLogin = async (req, res) => {
     }
 }
 
+const userRegistration = async (req, res) => {
+    try {
+        const {username, password} = req.body
+        if(!username || !password) {
+            return res.status(400).json({success: false, message: 'Username & Password Required!'})
+        }
+        const user = new User({
+            username: username,
+            password: password
+        })
+
+        let userData = await user.save()
+
+        return res.status(201).json({success: true, message: 'User created successfully', data: userData})
+    }
+    catch(error) {
+        console.log('Error while registering users:', error)
+        return res.status(500).json({success: false, message: 'Error while registering users'})
+    }
+}
+
 module.exports = {
-    authLogin
+    authLogin,
+    userRegistration
 }
