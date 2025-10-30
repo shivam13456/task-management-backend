@@ -11,11 +11,9 @@ const authLogin = async (req, res) => {
             return res.status(400).json({success: false, message: 'Username and Password required'})
         }
 
-        console.log("USER:", username, password)
-
         const user = await User.findOne({username})
-        console.log("User:", user)
-        if(!user || user.password !== password) {
+        const isPasswordValid = await bcrypt.compare(password, user.password)
+        if(!user || !isPasswordValid) {
             return res.status(401).json({
                 success: false,
                 message: 'Invalid Username or Password'
@@ -45,16 +43,28 @@ const authLogin = async (req, res) => {
 }
 
 const userRegistration = async (req, res) => {
+    const salts = 10
     try {
         const {username, password} = req.body
+
         if(!username || !password) {
             return res.status(400).json({success: false, message: 'Username & Password Required!'})
         }
+
+        const hashedPassword = await bcrypt.hash(password, salts)
+
         const user = new User({
             username: username,
-            password: password
+            password: hashedPassword
         })
 
+        const existingUser = await User.findOne({username})
+
+        if(existingUser) {
+            return res.status(400).json({success: false, message: 'Username already exists, please use different username'})
+        }
+
+ 
         let userData = await user.save()
 
         return res.status(201).json({success: true, message: 'User created successfully', data: userData})
